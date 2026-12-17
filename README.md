@@ -22,4 +22,8 @@ python3 tools/build.py
 
 ## Deploy
 
-The Vercel project is connected to this repository, so every push to `main` goes live automatically. Framework preset: "Other".
+The site runs on a Cloudflare Worker (`virtuos-women`) that serves the files as static assets, with `virtouswomenofdestiny.org` and `www.virtouswomenofdestiny.org` attached as custom domains. `wrangler.jsonc` configures it, and `.assetsignore` keeps the README, `tools/` and config files from being served. To publish changes, run:
+
+```
+npx wrangler deploy
+```
