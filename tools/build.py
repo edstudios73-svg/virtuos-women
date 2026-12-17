@@ -1,48 +1,102 @@
-import os
+import datetime, json, os
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 
 PAGES = [("index.html", "Home"), ("about.html", "About"), ("outreach.html", "Outreach"), ("gallery.html", "Gallery"), ("contact.html", "Visit &amp; Contact")]
 
 SITE = "https://www.virtouswomenofdestiny.org"
+TODAY = datetime.date.today().isoformat()
+PHONE = "+233546878015"
+LAT, LNG = 5.6359, -0.1498
+ORG, FOUNDER, PLACE, EVENT, WEBSITE = (SITE + "/#organization", SITE + "/#founder", SITE + "/#place",
+                                       SITE + "/#tuesday-fellowship", SITE + "/#website")
 
-JSONLD = """<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "NGO",
-  "name": "Virtuous Women of Destiny",
-  "alternateName": "Women of Destiny",
-  "slogan": "Women of Destiny. We are highly honoured.",
-  "description": "A non-profit women's ministry with a missionary outreach vision in East Legon, Accra.",
-  "url": "https://www.virtouswomenofdestiny.org/",
-  "logo": "https://www.virtouswomenofdestiny.org/assets/icon-512.png",
-  "image": "https://www.virtouswomenofdestiny.org/assets/og-image.jpg",
-  "telephone": "+233546878015",
-  "founder": {"@type": "Person", "name": "Prophetess Dr. Gifty Ezekiel", "jobTitle": "Founder and President"},
-  "address": {
-    "@type": "PostalAddress",
-    "streetAddress": "Christian Service Church, Jungle Avenue Road",
-    "addressLocality": "East Legon, Accra",
-    "addressCountry": "GH"
-  },
-  "geo": {"@type": "GeoCoordinates", "latitude": 5.6359, "longitude": -0.1498}
-}
-</script>
-"""
+def url(fname):
+    return SITE + ("/" if fname == "index.html" else "/" + fname[:-5])
 
-def head(title, desc, fname="index.html", extra=""):
-    url = SITE + ("/" if fname == "index.html" else "/" + fname)
+def link(fname):
+    return "/" if fname == "index.html" else "/" + fname[:-5]
+
+ADDRESS = {"@type": "PostalAddress", "streetAddress": "Christian Service Church, Jungle Avenue Road",
+           "addressLocality": "East Legon", "addressRegion": "Greater Accra", "addressCountry": "GH"}
+GEO = {"@type": "GeoCoordinates", "latitude": LAT, "longitude": LNG}
+MAP = "https://www.google.com/maps/search/?api=1&query=Christian+Service+Church+Jungle+Avenue+East+Legon+Accra"
+
+# Who we are, where and when: shared by every page so search engines and AI assistants
+# see one consistent description of the ministry.
+GRAPH = [
+    {"@type": "NGO", "@id": ORG, "name": "Virtuous Women of Destiny", "alternateName": ["Women of Destiny", "VWOD"],
+     "slogan": "Women of Destiny. We are highly honoured.",
+     "description": "Virtuous Women of Destiny is a non-profit Christian women's ministry with a missionary outreach vision, "
+                    "based in East Legon, Accra, Ghana. Founded and led by Prophetess Dr. Gifty Ezekiel, it meets every Tuesday "
+                    "from 9:00 AM to 12:00 Noon at Christian Service Church, Jungle Avenue Road, to pray, study the Bible and "
+                    "serve the unsaved, the poor, orphanages, prisons, hospitals, widows and street children.",
+     "url": SITE + "/", "logo": {"@type": "ImageObject", "url": SITE + "/assets/icon-512.png", "width": 512, "height": 512},
+     "image": SITE + "/assets/og-image.jpg", "telephone": PHONE, "address": ADDRESS, "location": {"@id": PLACE},
+     "founder": {"@id": FOUNDER}, "employee": {"@id": FOUNDER}, "event": {"@id": EVENT},
+     "areaServed": [{"@type": "City", "name": "Accra"}, {"@type": "AdministrativeArea", "name": "Greater Accra Region"},
+                    {"@type": "Country", "name": "Ghana"}],
+     "knowsAbout": ["Christian women's ministry", "Prayer", "Bible study", "Missionary outreach", "Prison ministry",
+                    "Hospital visitation", "Care for widows", "Orphanage outreach", "Street children", "Women's empowerment",
+                    "Business mentorship for women"],
+     "contactPoint": {"@type": "ContactPoint", "telephone": PHONE, "contactType": "customer support",
+                      "areaServed": "GH", "availableLanguage": ["English"]}},
+    {"@type": "Person", "@id": FOUNDER, "name": "Gifty Ezekiel", "honorificPrefix": "Prophetess Dr.",
+     "alternateName": "Prophetess Dr. Gifty Ezekiel", "givenName": "Gifty", "familyName": "Ezekiel",
+     "jobTitle": "Founder and President", "worksFor": {"@id": ORG}, "image": SITE + "/assets/hero-2.webp",
+     "url": SITE + "/about"},
+    {"@type": "Church", "@id": PLACE, "name": "Christian Service Church", "address": ADDRESS, "geo": GEO,
+     "hasMap": MAP, "url": "https://christianservicechurch.org/"},
+    {"@type": "Event", "@id": EVENT, "name": "Women of Destiny Tuesday Fellowship",
+     "description": "A weekly morning of worship, prayer, Bible study and outreach planning for women. Women from any church "
+                    "or background are welcome.",
+     "eventSchedule": {"@type": "Schedule", "byDay": "https://schema.org/Tuesday", "startTime": "09:00", "endTime": "12:00",
+                       "repeatFrequency": "P1W", "scheduleTimezone": "Africa/Accra"},
+     "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
+     "eventStatus": "https://schema.org/EventScheduled", "isAccessibleForFree": True, "audience":
+     {"@type": "PeopleAudience", "audienceType": "Women"}, "location": {"@id": PLACE}, "organizer": {"@id": ORG},
+     "image": SITE + "/assets/og-image.jpg"},
+    {"@type": "WebSite", "@id": WEBSITE, "url": SITE + "/", "name": "Virtuous Women of Destiny",
+     "inLanguage": "en-GH", "publisher": {"@id": ORG}},
+]
+
+def jsonld(fname, title, desc, kind, crumb, extra):
+    page = {"@type": kind, "@id": url(fname) + "#webpage", "url": url(fname), "name": title.replace("&amp;", "&"),
+            "description": desc, "inLanguage": "en-GH", "isPartOf": {"@id": WEBSITE}, "about": {"@id": ORG},
+            "primaryImageOfPage": {"@type": "ImageObject", "url": SITE + "/assets/og-image.jpg"}, "dateModified": TODAY}
+    graph = GRAPH + [page]
+    if crumb:
+        page["breadcrumb"] = {"@id": url(fname) + "#breadcrumb"}
+        graph.append({"@type": "BreadcrumbList", "@id": url(fname) + "#breadcrumb", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Home", "item": SITE + "/"},
+            {"@type": "ListItem", "position": 2, "name": crumb, "item": url(fname)}]})
+    graph += extra
+    return ('<script type="application/ld+json">\n'
+            + json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False, indent=1)
+            + "\n</script>\n")
+
+def head(title, desc, fname="index.html", extra="", kind="WebPage", crumb=None, ld=()):
+    u = url(fname)
     return f"""<!doctype html>
-<html lang="en">
+<html lang="en-GH">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{title}</title>
 <meta name="description" content="{desc}">
-<link rel="canonical" href="{url}">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+<meta name="author" content="Virtuous Women of Destiny">
+<link rel="canonical" href="{u}">
+<link rel="alternate" hreflang="en-GH" href="{u}">
+<link rel="alternate" hreflang="x-default" href="{u}">
+<link rel="sitemap" type="application/xml" href="/sitemap.xml">
+<meta name="geo.region" content="GH-AA">
+<meta name="geo.placename" content="East Legon, Accra">
+<meta name="geo.position" content="{LAT};{LNG}">
+<meta name="ICBM" content="{LAT}, {LNG}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Virtuous Women of Destiny">
 <meta property="og:locale" content="en_GH">
-<meta property="og:url" content="{url}">
+<meta property="og:url" content="{u}">
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{desc}">
 <meta property="og:image" content="{SITE}/assets/og-image.jpg">
@@ -50,6 +104,8 @@ def head(title, desc, fname="index.html", extra=""):
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Women of Destiny. Photos of Prophetess Dr. Gifty Ezekiel, Founder and President.">
+<meta property="place:location:latitude" content="{LAT}">
+<meta property="place:location:longitude" content="{LNG}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{title}">
 <meta name="twitter:description" content="{desc}">
@@ -64,14 +120,14 @@ def head(title, desc, fname="index.html", extra=""):
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
-{extra}</head>
+<link rel="stylesheet" href="/styles.css">
+{jsonld(fname, title, desc, kind, crumb, list(ld))}{extra}</head>
 <body>
 """
 
 def nav(current):
     items = "\n".join(
-        f'      <li><a href="{'/' if f == 'index.html' else f}"{" aria-current=\"page\"" if f == current else ""}>{n}</a></li>'
+        f'      <li><a href="{link(f)}"{" aria-current=\"page\"" if f == current else ""}>{n}</a></li>'
         for f, n in PAGES)
     return f"""<header class="bar">
   <a class="mark" href="/"><img src="assets/logo.webp" alt="" width="34" height="34"><span>Virtuous Women of Destiny</span></a>
@@ -95,18 +151,18 @@ FOOT = """<footer class="foot">
     <div><span class="label">Gathering</span>Every Tuesday<br>9:00 AM – 12:00 Noon</div>
     <div><span class="label">Where</span>Christian Service Church<br>Jungle Avenue Road<br>East Legon, Accra</div>
     <div><span class="label">Contact</span><a href="tel:+233546878015">+233 54 687 8015</a><br><a href="https://wa.me/233546878015" target="_blank" rel="noopener">WhatsApp</a></div>
-    <div><span class="label">Pages</span><a href="about.html">About</a><br><a href="outreach.html">Outreach</a><br><a href="gallery.html">Gallery</a><br><a href="contact.html">Contact</a></div>
+    <div><span class="label">Pages</span><a href="/about">About</a><br><a href="/outreach">Outreach</a><br><a href="/gallery">Gallery</a><br><a href="/contact">Contact</a></div>
   </div>
   <div class="legal"><span>© <span class="yr">2026</span> Virtuous Women of Destiny. A non-profit women's ministry.</span><span>Numbers 6:24–25</span></div>
 </footer>
-<script src="script.js"></script>
+<script src="/script.js"></script>
 </body>
 </html>
 """
 
-def page(fname, title, desc, body, extra="", scripts=""):
+def page(fname, title, desc, body, extra="", scripts="", kind="WebPage", crumb=None, ld=()):
     with open(os.path.join(OUT, fname), "w") as f:
-        f.write(head(title, desc, fname, extra) + nav(fname) + "<main>\n" + body + "\n</main>\n" + FOOT.replace("<script src=\"script.js\"></script>", scripts + "<script src=\"script.js\"></script>"))
+        f.write(head(title, desc, fname, extra, kind, crumb, ld) + nav(fname) + "<main>\n" + body + "\n</main>\n" + FOOT.replace("<script src=\"/script.js\"></script>", scripts + "<script src=\"/script.js\"></script>"))
 
 def phead(label, h1, p):
     return f"""<section class="page-head">
@@ -116,8 +172,8 @@ def phead(label, h1, p):
 </section>"""
 
 # ---------- HOME ----------
-page("index.html", "Virtuous Women of Destiny | East Legon, Accra",
-"A non-profit women's ministry with a missionary outreach vision. Every Tuesday, 9 AM to 12 Noon, at Christian Service Church, East Legon.",
+page("index.html", "Virtuous Women of Destiny | Women's Ministry, East Legon, Accra",
+"A non-profit Christian women's ministry in East Legon, Accra, Ghana, founded by Prophetess Dr. Gifty Ezekiel. Join us every Tuesday, 9 AM to 12 Noon, at Christian Service Church.",
 """<section class="hero">
   <div class="slides" aria-hidden="true">
     <div class="col">
@@ -150,7 +206,7 @@ page("index.html", "Virtuous Women of Destiny | East Legon, Accra",
     </div>
     <div class="hero-side">
       <p>We are highly honoured. Every Tuesday we pray, learn and go out to serve the city together.</p>
-      <a class="hero-cta" href="contact.html">Join us on Tuesday <span aria-hidden="true">→</span></a>
+      <a class="hero-cta" href="/contact">Join us on Tuesday <span aria-hidden="true">→</span></a>
     </div>
   </div>
   <span class="scroll" aria-hidden="true"></span>
@@ -162,7 +218,7 @@ page("index.html", "Virtuous Women of Destiny | East Legon, Accra",
     <div>
       <p class="lede rv">Not a church. A fellowship of women who believe <em>faith is something you do.</em></p>
       <div class="body rv"><p>Founded and led by our President, <strong>Prophetess Dr. Gifty Ezekiel</strong>, we bring women together to grow in faith, find their purpose and serve the people around them. Women from any church or background are welcome.</p></div>
-      <a class="more rv" href="about.html">Read our story <span aria-hidden="true">→</span></a>
+      <a class="more rv" href="/about">Read our story <span aria-hidden="true">→</span></a>
     </div>
   </div>
 </section>
@@ -173,7 +229,7 @@ page("index.html", "Virtuous Women of Destiny | East Legon, Accra",
       <p class="label" style="color:var(--grey)">Our founder</p>
       <p class="lede rv" style="margin-top:22px">&ldquo;Every woman has a God-given purpose, <em>and she shouldn&rsquo;t have to find it alone.&rdquo;</em></p>
       <div class="body rv"><p><strong>Prophetess Dr. Gifty Ezekiel</strong> answered a calling to gather women in faith, purpose and service. Today she leads Virtuous Women of Destiny as its Founder and President.</p></div>
-      <a class="more rv" href="about.html">Meet our founder <span aria-hidden="true">→</span></a>
+      <a class="more rv" href="/about">Meet our founder <span aria-hidden="true">→</span></a>
     </div>
   </div>
 </section>
@@ -188,7 +244,7 @@ page("index.html", "Virtuous Women of Destiny | East Legon, Accra",
         <li class="rv"><figure><img src="assets/photos/listening.webp" alt="A woman listening during the service" loading="lazy"></figure><small>02</small><h3>We study the Word</h3><p>We open the Bible together and ask what it means for the week ahead.</p></li>
         <li class="rv"><figure><img src="assets/photos/celebration.webp" alt="Celebrating together at a service" loading="lazy"></figure><small>03</small><h3>We go and serve</h3><p>We plan who we&rsquo;ll visit and how we&rsquo;ll help, then go out together.</p></li>
       </ol>
-      <a class="more rv" href="contact.html">Join us on Tuesday <span aria-hidden="true">→</span></a>
+      <a class="more rv" href="/contact">Join us on Tuesday <span aria-hidden="true">→</span></a>
     </div>
   </div>
 </section>
@@ -203,7 +259,7 @@ page("index.html", "Virtuous Women of Destiny | East Legon, Accra",
       </ul>
       <div class="body rv"><p>Outreach isn't something we do on the side. It's the reason we gather. We also offer free direction to women growing a business.</p></div>
       <figure class="band rv"><img src="assets/photos/praying-together.webp" alt="Women praying together" loading="lazy"></figure>
-      <a class="more rv" href="outreach.html">See our outreach <span aria-hidden="true">→</span></a>
+      <a class="more rv" href="/outreach">See our outreach <span aria-hidden="true">→</span></a>
     </div>
   </div>
 </section>
@@ -231,13 +287,13 @@ page("index.html", "Virtuous Women of Destiny | East Legon, Accra",
     <p class="label">03 &middot; Gallery</p>
     <div>
       <p class="lede rv">Moments <em>&amp; memories.</em></p>
-      <a class="strip rv" href="gallery.html" aria-label="Open the gallery">
+      <a class="strip rv" href="/gallery" aria-label="Open the gallery">
         <img src="assets/photos/praying-in-white.webp" alt="Praying in white lace" loading="lazy">
         <img src="assets/photos/singing.webp" alt="Singing in worship" loading="lazy">
         <img src="assets/photos/little-one.webp" alt="A little one at the service" loading="lazy">
         <img src="assets/photos/hands-raised.webp" alt="Hands raised in prayer" loading="lazy">
       </a>
-      <a class="more rv" href="gallery.html">View the gallery <span aria-hidden="true">→</span></a>
+      <a class="more rv" href="/gallery">View the gallery <span aria-hidden="true">→</span></a>
     </div>
   </div>
 </section>
@@ -253,14 +309,14 @@ page("index.html", "Virtuous Women of Destiny | East Legon, Accra",
         <li><small>05</small><h3>Leadership</h3><p>Wisdom and courage.</p></li>
         <li><small>06</small><h3>Service</h3><p>Our time, given to others.</p></li>
       </ul>
-      <a class="more rv" href="about.html">Our mission &amp; vision <span aria-hidden="true">→</span></a>
+      <a class="more rv" href="/about">Our mission &amp; vision <span aria-hidden="true">→</span></a>
     </div>
   </div>
 </section>
 
 <section class="sec find" style="padding-top:0">
   <div class="row">
-    <div><p class="label">04 &middot; Visit &amp; Contact</p><a class="more" href="contact.html" style="margin-top:18px">Plan your visit <span aria-hidden="true">→</span></a></div>
+    <div><p class="label">04 &middot; Visit &amp; Contact</p><a class="more" href="/contact" style="margin-top:18px">Plan your visit <span aria-hidden="true">→</span></a></div>
     <div class="map-wrap rv">
       <div id="map" class="map" role="img" aria-label="Map of East Legon, Accra, with a marker on Jungle Avenue, near Christian Service Church"></div>
       <div class="map-grain" aria-hidden="true"></div>
@@ -277,12 +333,28 @@ page("index.html", "Virtuous Women of Destiny | East Legon, Accra",
     </div>
   </div>
 </section>""",
-extra='<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">\n<link rel="preconnect" href="https://tile.openstreetmap.org">\n' + JSONLD,
-scripts='<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" defer></script>\n<script src="map.js" defer></script>\n')
+extra='<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">\n<link rel="preconnect" href="https://tile.openstreetmap.org">\n' ,
+scripts='<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" defer></script>\n<script src="/map.js" defer></script>\n')
 
 # ---------- ABOUT ----------
-page("about.html", "About | Virtuous Women of Destiny",
-"Founded by Prophetess Dr. Gifty Ezekiel, Virtuous Women of Destiny is a women's fellowship in East Legon, Accra.",
+FAQ = [
+    ("What is Virtuous Women of Destiny?", "Virtuous Women of Destiny is a non-profit Christian women's ministry with a missionary outreach vision, based in East Legon, Accra, Ghana. It was founded by Prophetess Dr. Gifty Ezekiel, who leads it as Founder and President."),
+    ("When do you meet?", "Every Tuesday from 9:00 AM to 12:00 Noon."),
+    ("Where do you meet?", "At Christian Service Church, Jungle Avenue Road, East Legon, Accra, Ghana."),
+    ("Who leads the ministry?", "Prophetess Dr. Gifty Ezekiel, who founded the ministry and serves as its President."),
+    ("Do I need to belong to a particular church?", "No. We're a women's ministry, not a church. Women from any church or background are welcome."),
+    ("What happens on a Tuesday morning?", "We open in worship and prayer, study the Bible together, then plan who we will visit and how we will help, and go out to serve."),
+    ("Who does your outreach serve?", "The unsaved, the poor, orphanages, prisons, hospitals, widows and street children in and around Accra."),
+    ("Do you help women with business?", "Yes. Through Kingdom investment, our experts give women free direction to invest, expand, secure, protect, recover or build a business. Message us on WhatsApp to ask."),
+    ("How can I contact you?", "Call or WhatsApp +233 54 687 8015."),
+    ("What is your motto?", "Women of Destiny. We are highly honoured."),
+]
+faq_html = "\n".join(f"      <details><summary>{q}</summary><p>{a}</p></details>" for q, a in FAQ)
+faq_ld = {"@type": "FAQPage", "@id": url("about.html") + "#faq", "mainEntity": [
+    {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ]}
+
+page("about.html", "About Us &amp; Our Founder | Virtuous Women of Destiny, Accra",
+"Founded and led by Prophetess Dr. Gifty Ezekiel, Virtuous Women of Destiny is a women's fellowship in East Legon, Accra. Our story, mission, values and FAQs.",
 phead("About", "A sisterhood,<br><em>not a church.</em>",
 "Founded by Prophetess Dr. Gifty Ezekiel to bring women together in faith, purpose and service.") + f"""
 <section class="sec">
@@ -340,17 +412,14 @@ phead("About", "A sisterhood,<br><em>not a church.</em>",
   <div class="row">
     <p class="label">Common questions</p>
     <div>
-      <details><summary>When do you meet?</summary><p>Every Tuesday from 9:00 AM to 12:00 Noon.</p></details>
-      <details><summary>Where?</summary><p>Christian Service Church, Jungle Avenue Road, East Legon, Accra, Ghana.</p></details>
-      <details><summary>Do I need to belong to a particular church?</summary><p>No. We're a women's ministry, not a church. Women from any church or background are welcome.</p></details>
-      <details><summary>Who leads the ministry?</summary><p>Prophetess Dr. Gifty Ezekiel, who founded the ministry and serves as its President.</p></details>
+{faq_html}
     </div>
   </div>
-</section>""")
+</section>""", kind="AboutPage", crumb="About", ld=[faq_ld])
 
 # ---------- OUTREACH ----------
-page("outreach.html", "Outreach | Virtuous Women of Destiny",
-"Empowerment through Christ: reaching the unsaved, the poor, orphanages, prisons, hospitals, widows and street children.",
+page("outreach.html", "Outreach &amp; Free Business Direction | Virtuous Women of Destiny",
+"Empowerment through Christ in Accra: we reach the unsaved, the poor, orphanages, prisons, hospitals, widows and street children, and give women free direction to grow a business.",
 phead("Outreach statement", "Empowerment<br><em>through Christ.</em>",
 "Outreach isn't something we do on the side. It's the reason we gather.") + f"""
 <section class="sec">
@@ -397,7 +466,7 @@ phead("Outreach statement", "Empowerment<br><em>through Christ.</em>",
       <div class="actions"><a class="btn" href="https://wa.me/233546878015?text=Hello%2C%20I%27d%20like%20free%20direction%20to%20grow%20my%20business." target="_blank" rel="noopener">Ask for free direction →</a></div>
     </div>
   </div>
-</section>""")
+</section>""", crumb="Outreach")
 
 # ---------- GALLERY ----------
 G = [("praying-in-white","prayer","Praying in white lace"),("celebration","fellowship","Cutting the birthday cake"),("clapping-in-praise","worship","Clapping in praise"),
@@ -406,8 +475,8 @@ G = [("praying-in-white","prayer","Praying in white lace"),("celebration","fello
      ("open-hands","prayer","Open hands"),("seated-portrait","fellowship","A seated portrait"),("standing-in-worship","worship","Standing in worship"),
      ("lost-in-prayer","prayer","Lost in prayer"),("listening","worship","Listening to the Word"),("standing-firm","worship","Standing in the service")]
 tiles = "\n".join(f'    <button data-c="{c}"><img src="assets/photos/{n}.webp" alt="{a}" loading="lazy"></button>' for n, c, a in G)
-page("gallery.html", "Gallery | Virtuous Women of Destiny",
-"Gatherings, prayer, outreach and fellowship moments from Virtuous Women of Destiny.",
+page("gallery.html", "Photo Gallery | Virtuous Women of Destiny, East Legon",
+"Photos of prayer, worship and fellowship from Virtuous Women of Destiny services in East Legon, Accra, with Prophetess Dr. Gifty Ezekiel.",
 phead("Gallery", "Moments<br><em>&amp; memories.</em>", "Prayer, worship and fellowship from our services.") + f"""
 <section class="sec">
   <div class="filters" role="group" aria-label="Filter">
@@ -418,11 +487,14 @@ phead("Gallery", "Moments<br><em>&amp; memories.</em>", "Prayer, worship and fel
   </div>
   <p class="note credit">Photos from Dr. Ezekiel's Birthday Service II by BEEP Photography.</p>
 </section>
-<div class="lightbox" hidden><button>Close ✕</button><figure><img alt=""><p></p></figure></div>""")
+<div class="lightbox" hidden><button>Close ✕</button><figure><img alt=""><p></p></figure></div>""", kind="CollectionPage", crumb="Gallery",
+ld=[{"@type": "ImageGallery", "@id": url("gallery.html") + "#gallery", "name": "Virtuous Women of Destiny photo gallery",
+     "image": [{"@type": "ImageObject", "contentUrl": f"{SITE}/assets/photos/{n}.webp", "caption": a,
+                "creditText": "BEEP Photography", "copyrightNotice": "Virtuous Women of Destiny"} for n, c, a in G]}])
 
 # ---------- CONTACT ----------
-page("contact.html", "Visit &amp; Contact | Virtuous Women of Destiny",
-"Join Virtuous Women of Destiny every Tuesday, 9 AM to 12 Noon, at Christian Service Church, Jungle Avenue Road, East Legon.",
+page("contact.html", "Visit Us Every Tuesday in East Legon | Virtuous Women of Destiny",
+"Join Virtuous Women of Destiny every Tuesday, 9 AM to 12 Noon, at Christian Service Church, Jungle Avenue Road, East Legon, Accra. Call or WhatsApp +233 54 687 8015 for directions.",
 phead("Visit &amp; contact", "Come as<br><em>you are.</em>", "Every Tuesday morning. Bring a friend, or just bring yourself.") + """
 <section class="sec">
   <div class="info rv">
@@ -454,5 +526,70 @@ phead("Visit &amp; contact", "Come as<br><em>you are.</em>", "Every Tuesday morn
       <div><button class="btn fill" type="submit">Send on WhatsApp →</button><p class="note" style="margin-top:12px">This opens WhatsApp with your message filled in.</p></div>
     </form>
   </div>
-</section>""")
+</section>""", kind="ContactPage", crumb="Visit &amp; Contact")
+# ---------- 404 ----------
+with open(os.path.join(OUT, "404.html"), "w") as f:
+    f.write(head("Page not found | Virtuous Women of Destiny", "This page doesn't exist.", "index.html")
+            .replace('content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"', 'content="noindex, follow"')
+            .replace(f'<link rel="canonical" href="{SITE}/">\n', "")
+            + nav("") + "<main>\n" + phead("404", "Page<br><em>not found.</em>", "The page you're looking for isn't here. Try the homepage, or join us on Tuesday.")
+            + '\n<section class="sec"><a class="more" href="/">Back to the homepage <span aria-hidden="true">→</span></a></section>\n</main>\n' + FOOT)
+
+# ---------- SITEMAP, ROBOTS, LLMS ----------
+IMAGES = {"index.html": ["og-image.jpg", "hero-1.webp", "hero-2.webp", "hero-3.webp", "hero-4.webp"],
+          "about.html": ["hero-2.webp", "hero-3.webp"],
+          "outreach.html": ["photos/open-hands.webp", "photos/lost-in-prayer.webp", "photos/praying-together.webp"],
+          "gallery.html": [f"photos/{n}.webp" for n, c, a in G],
+          "contact.html": ["photos/singing.webp"]}
+PRIORITY = {"index.html": "1.0", "contact.html": "0.9", "about.html": "0.8", "outreach.html": "0.8", "gallery.html": "0.6"}
+entries = "".join(
+    f"  <url>\n    <loc>{url(fn)}</loc>\n    <lastmod>{TODAY}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>{PRIORITY[fn]}</priority>\n"
+    + "".join(f"    <image:image><image:loc>{SITE}/assets/{i}</image:loc></image:image>\n" for i in IMAGES[fn])
+    + "  </url>\n" for fn, _ in PAGES)
+with open(os.path.join(OUT, "sitemap.xml"), "w") as f:
+    f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+            'xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n' + entries + "</urlset>\n")
+
+# Search engines and AI assistants are all welcome: the ministry wants to be found.
+AI_BOTS = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "Claude-User", "PerplexityBot",
+           "Perplexity-User", "Google-Extended", "Applebot", "Applebot-Extended", "Bingbot", "meta-externalagent",
+           "Amazonbot", "DuckAssistBot", "CCBot"]
+with open(os.path.join(OUT, "robots.txt"), "w") as f:
+    f.write("User-agent: *\nAllow: /\n\n"
+            + "".join(f"User-agent: {b}\nAllow: /\n\n" for b in AI_BOTS)
+            + f"Sitemap: {SITE}/sitemap.xml\n")
+
+with open(os.path.join(OUT, "llms.txt"), "w") as f:
+    f.write(f"""# Virtuous Women of Destiny
+
+> A non-profit Christian women's ministry with a missionary outreach vision in East Legon, Accra, Ghana, founded and led by Prophetess Dr. Gifty Ezekiel (Founder and President). Women meet every Tuesday, 9:00 AM to 12:00 Noon, at Christian Service Church, Jungle Avenue Road, East Legon, to pray, study the Bible and go out to serve.
+
+Motto: "Women of Destiny. We are highly honoured."
+
+## Key facts
+
+- Name: Virtuous Women of Destiny (also "Women of Destiny")
+- Type: non-profit women's ministry, not a church; women from any church or background are welcome
+- Founder and President: Prophetess Dr. Gifty Ezekiel
+- Weekly gathering: every Tuesday, 9:00 AM to 12:00 Noon (Ghana time, GMT)
+- Venue: Christian Service Church, Jungle Avenue Road, East Legon, Accra, Greater Accra Region, Ghana ({LAT}, {LNG})
+- Phone and WhatsApp: +233 54 687 8015
+- Outreach: the unsaved, the poor, orphanages, prisons, hospitals, widows and street children
+- Kingdom investment: free business direction for women who want to invest, expand, secure, protect, recover or build
+- Mission: to help women grow strong in faith, build true friendships and serve their communities with love
+- Vision: women who live with faith, purpose, integrity and compassion, who lead well and bring change to their families and communities
+- Values: faith, purpose, integrity, compassion, leadership, service
+
+## Pages
+
+- [Home]({SITE}/): overview, Tuesday mornings, outreach, values and map
+- [About]({SITE}/about): story, founder, mission, vision, values and frequently asked questions
+- [Outreach]({SITE}/outreach): who the ministry serves and free business direction
+- [Gallery]({SITE}/gallery): photos from services
+- [Visit and contact]({SITE}/contact): time, place, phone, WhatsApp and directions
+
+## Frequently asked questions
+
+""" + "\n".join(f"- {q} {a}" for q, a in FAQ) + "\n")
+
 print("ok")

@@ -18,7 +18,7 @@
     { "src": "/assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Visit on Tuesday", "short_name": "Visit", "url": "/contact.html", "icons": [{ "src": "/assets/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Our outreach", "short_name": "Outreach", "url": "/outreach.html", "icons": [{ "src": "/assets/icon-192.png", "sizes": "192x192" }] }
+    { "name": "Visit on Tuesday", "short_name": "Visit", "url": "/contact", "icons": [{ "src": "/assets/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Our outreach", "short_name": "Outreach", "url": "/outreach", "icons": [{ "src": "/assets/icon-192.png", "sizes": "192x192" }] }
   ]
 }

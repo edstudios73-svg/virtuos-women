@@ -20,10 +20,22 @@ python3 tools/build.py
 - `assets/photos/`: photos from Dr. Ezekiel's Birthday Service II by BEEP Photography, used in the Gallery, the homepage and the Outreach and Contact pages.
 - `assets/og-image.jpg`: the preview image shown when the site is shared on WhatsApp or social media.
 
+## SEO and AI search
+
+`tools/build.py` also writes:
+
+- `sitemap.xml`: every page with its images. Submit `https://www.virtouswomenofdestiny.org/sitemap.xml` in Google Search Console and Bing Webmaster Tools.
+- `robots.txt`: lets every search engine and AI assistant crawl the site.
+- `llms.txt`: a plain-text summary of the ministry for AI assistants.
+- `404.html`: the "page not found" page.
+
+Every page carries schema.org structured data (the ministry, its founder, the venue, the Tuesday gathering, breadcrumbs, and FAQs on the About page) plus local geo tags for East Legon, Accra. The FAQ list in `build.py` feeds both the About page and its structured data, so keep answers there.
+
 ## Deploy
 
-The site runs on a Cloudflare Worker (`virtuos-women`) that serves the files as static assets, with `virtouswomenofdestiny.org` and `www.virtouswomenofdestiny.org` attached as custom domains. `wrangler.jsonc` configures it, and `.assetsignore` keeps the README, `tools/` and config files from being served. To publish changes, run:
+The site runs on a Cloudflare Worker (`virtuos-women`) connected to this repository: every push to `main` deploys automatically with `npx wrangler deploy`. `virtouswomenofdestiny.org` and `www.virtouswomenofdestiny.org` are attached as custom domains.
 
-```
-npx wrangler deploy
-```
+- `wrangler.jsonc` configures the Worker.
+- `src/index.js` sends the bare domain and old `.html` links to the matching `https://www.` clean URL with a permanent redirect, so each page has one address.
+- `_headers` sets caching and security headers.
+- `.assetsignore` keeps the README, `tools/`, `src/` and config files from being served.
